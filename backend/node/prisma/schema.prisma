@@ -1,0 +1,135 @@
+// -------------------------------------------------------
+// 🌍 Wildstride Prisma Schema (Final Production Version)
+// -------------------------------------------------------
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -------------------------------------------------------
+// 👤 User Model
+// -------------------------------------------------------
+model User {
+  id              String            @id @default(cuid())
+  firebaseUid     String            @unique
+  name            String
+  email           String            @unique
+  photoUrl        String?
+  bio             String?
+  interests       String[]          @default([])
+  trustScore      Float             @default(5.0)
+  location        String?
+  latitude        Float?
+  longitude       Float?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  buddies         Buddy[]
+  trips           TripParticipant[]
+  messages        Message[]
+  notifications   Notification[]
+  createdTrips    Trip[]            @relation("CreatedTrips") // ✅ Added missing inverse relation
+
+  @@index([email])
+  @@index([firebaseUid])
+}
+
+// -------------------------------------------------------
+// 🧭 Buddy Model
+// -------------------------------------------------------
+model Buddy {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  preferences     Json?
+  radiusKm        Float     @default(10)
+  activeTrips     Int       @default(0)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// -------------------------------------------------------
+// 🏞️ Trip Model
+// -------------------------------------------------------
+model Trip {
+  id              String              @id @default(cuid())
+  title           String
+  description     String?
+  destination     String
+  latitude        Float
+  longitude       Float
+  startDate       DateTime
+  endDate         DateTime
+  createdById     String
+  participants    TripParticipant[]
+  messages        Message[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  creator         User                @relation("CreatedTrips", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([createdById])
+  @@index([destination])
+  @@index([startDate])
+}
+
+// -------------------------------------------------------
+// 🚶 Trip Participant Model
+// -------------------------------------------------------
+model TripParticipant {
+  id          String   @id @default(cuid())
+  userId      String
+  tripId      String
+  role        String   @default("member")
+  joinedAt    DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tripId])
+  @@index([tripId])
+  @@index([userId])
+}
+
+// -------------------------------------------------------
+// 💬 Message Model
+// -------------------------------------------------------
+model Message {
+  id          String   @id @default(cuid())
+  tripId      String
+  senderId    String
+  content     String
+  type        String   @default("text")
+  createdAt   DateTime @default(now())
+
+  trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  sender      User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([tripId])
+  @@index([senderId])
+  @@index([createdAt])
+}
+
+// -------------------------------------------------------
+// 🔔 Notification Model
+// -------------------------------------------------------
+model Notification {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  body        String
+  type        String?
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt])
+}

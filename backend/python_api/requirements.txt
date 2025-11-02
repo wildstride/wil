@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+pydantic
+scikit-learn
+redis
+numpy
+requests
+PyJWT
+passlib[bcrypt]
+python-jose
+pydantic-settings==2.11.0
+python-dotenv==1.2.1
+pydantic==2.12.0
